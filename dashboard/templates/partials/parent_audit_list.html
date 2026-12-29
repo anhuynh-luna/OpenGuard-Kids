@@ -1,0 +1,98 @@
+<div id="parent-audit-panel">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Lịch sử thao tác của Phụ huynh</h2>
+      <p style="margin:4px 0 0;font-size:13px;color:var(--text-muted);">
+        Bấm <strong>↩ Hoàn tác</strong> để hủy đúng bước đó (giữ nguyên các web/app đã chỉnh sau đó). Mục đã hoàn tác có thể bấm <strong>↻ Áp dụng lại</strong>.
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if audit_logs %}
+      <button type="button" class="btn btn-outline btn-sm" style="color:var(--alert-coral);border-color:rgba(251,113,133,0.45);"
+              hx-post="/dashboard/partials/clear-parent-history/{{ active_child.id }}"
+              hx-vals='{"from_page":"devices"}'
+              hx-confirm="Xóa toàn bộ lịch sử nhật ký thao tác của phụ huynh và các yêu cầu đã xử lý?"
+              hx-target="#parent-audit-panel"
+              hx-swap="outerHTML">
+        Xóa lịch sử của phụ huynh
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if audit_items is defined and audit_items %}
+    {% for item in audit_items %}
+    {% set log = item.log %}
+    <div class="list-row-glass" style="flex-wrap:wrap;{% if item.is_undone %}opacity:0.78;{% endif %}">
+      <div style="min-width:220px;flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:700;color:var(--text-main);{% if item.is_undone %}text-decoration:line-through;color:var(--text-muted);{% endif %}">{{ log.summary_for_child }}</span>
+          {% if item.is_undone %}
+          <span class="badge badge-sun" style="padding:2px 8px;font-size:11px;">Đã hoàn tác</span>
+          {% elif item.is_current_policy %}
+          <span class="badge badge-teal" style="padding:2px 8px;font-size:11px;">Đang áp dụng</span>
+          {% endif %}
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">
+          {{ log.actor_name }} · {{ log.action|action_label }} · {{ log.created_at|vn_datetime }}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        {% if item.is_undone and item.can_redo %}
+        <button type="button" class="btn btn-outline btn-sm" title="{{ item.redo_hint }}"
+                style="min-height:32px;padding:4px 12px;font-size:12px;color:var(--brand-primary);border-color:rgba(15,118,110,0.35);"
+                hx-post="/dashboard/partials/redo-audit-log/{{ log.id }}"
+                hx-target="#parent-audit-panel"
+                hx-swap="outerHTML">
+          ↻ Áp dụng lại
+        </button>
+        {% elif item.can_undo %}
+        <button type="button" class="btn btn-soft btn-sm" title="{{ item.undo_hint }}"
+                style="min-height:32px;padding:4px 12px;font-size:12px;"
+                hx-post="/dashboard/partials/undo-audit-log/{{ log.id }}"
+                hx-target="#parent-audit-panel"
+                hx-swap="outerHTML">
+          ↩ Hoàn tác
+        </button>
+        {% endif %}
+        <button type="button" class="btn btn-outline btn-sm" title="Xóa mục lịch sử này"
+                style="min-height:32px;padding:4px 12px;font-size:12px;color:var(--text-muted);"
+                hx-post="/dashboard/partials/delete-audit-log/{{ log.id }}"
+                hx-target="#parent-audit-panel"
+                hx-swap="outerHTML">
+          ✕ Xóa
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  {% elif audit_logs %}
+    {% for log in audit_logs %}
+    <div class="list-row-glass" style="flex-wrap:wrap;">
+      <div style="min-width:220px;flex:1;">
+        <div style="font-weight:700;color:var(--text-main);">{{ log.summary_for_child }}</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">
+          {{ log.actor_name }} · {{ log.action|action_label }} · {{ log.created_at|vn_datetime }}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" class="btn btn-soft btn-sm" title="Hoàn tác mục lịch sử này"
+                style="min-height:32px;padding:4px 12px;font-size:12px;"
+                hx-post="/dashboard/partials/undo-audit-log/{{ log.id }}"
+                hx-target="#parent-audit-panel"
+                hx-swap="outerHTML">
+          ↩ Hoàn tác
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" title="Xóa mục lịch sử này"
+                style="min-height:32px;padding:4px 12px;font-size:12px;color:var(--text-muted);"
+                hx-post="/dashboard/partials/delete-audit-log/{{ log.id }}"
+                hx-target="#parent-audit-panel"
+                hx-swap="outerHTML">
+          ✕ Xóa
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="req-empty-line">Lịch sử nhật ký của phụ huynh hiện đang trống.</p>
+  {% endif %}
+</div>

@@ -1,0 +1,5 @@
+<div class="toast {% if is_error %}toast-err{% else %}toast-ok{% endif %}">
+  <span>{{ message }}</span>
+  <button type="button" onclick="this.parentElement.remove()" aria-label="Đóng thông báo"
+          style="background:none;border:none;color:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 2px;line-height:1;">✕</button>
+</div>

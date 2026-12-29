@@ -1,0 +1,11 @@
+<div class="glass-inset card-tint-teal">
+  <div style="font-size:13.5px;color:#115E59;font-weight:700;margin-bottom:10px;">
+    Nhập mã 8 ký tự này vào ứng dụng OGK trên máy tính của con (hết hạn sau 10 phút):
+  </div>
+  <div class="pairing-code-box" id="generated-pairing-code">{{ code }}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:13px;color:var(--brand-primary);font-weight:600;">
+    <span>Hết hạn lúc: {{ expires_at|vn_time_sec }}</span>
+    <button type="button" class="btn btn-soft btn-sm"
+            onclick="if(navigator.clipboard){navigator.clipboard.writeText('{{ code }}');this.textContent='Đã sao chép ✓';}">Sao chép mã</button>
+  </div>
+</div>

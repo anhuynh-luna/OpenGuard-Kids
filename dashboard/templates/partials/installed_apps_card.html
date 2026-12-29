@@ -1,0 +1,160 @@
+<div id="installed-apps-panel" {% if oob_installed_apps %}hx-swap-oob="true"{% endif %}>
+  {% if installed_flash_msg %}
+  <div class="toast {% if installed_flash_error %}toast-err{% else %}toast-ok{% endif %}" style="margin-bottom:14px;">
+    <span>{{ installed_flash_msg }}</span>
+  </div>
+  {% endif %}
+
+  <div class="installed-apps-toolbar">
+    <div class="installed-apps-search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search"
+             id="installed-apps-search"
+             class="form-input installed-apps-search"
+             placeholder="Tìm ứng dụng theo tên, nhà phát hành hoặc .exe..."
+             oninput="window.ogkFilterInstalledApps && window.ogkFilterInstalledApps()" />
+    </div>
+    <div class="installed-apps-filters" role="group" aria-label="Lọc nhóm ứng dụng">
+      <button type="button" class="ogk-app-filter-btn active" data-app-filter="all" onclick="window.ogkSetAppFilter && window.ogkSetAppFilter('all', this)">Tất cả ({{ installed_apps|length }})</button>
+      <button type="button" class="ogk-app-filter-btn" data-app-filter="games" onclick="window.ogkSetAppFilter && window.ogkSetAppFilter('games', this)">Giải trí / Game</button>
+      <button type="button" class="ogk-app-filter-btn" data-app-filter="education" onclick="window.ogkSetAppFilter && window.ogkSetAppFilter('education', this)">Học tập</button>
+      <button type="button" class="ogk-app-filter-btn" data-app-filter="block" onclick="window.ogkSetAppFilter && window.ogkSetAppFilter('block', this)">Đang chặn</button>
+    </div>
+  </div>
+
+  {% if installed_apps %}
+  <div class="installed-apps-list" id="installed-apps-list">
+    {% for item in installed_apps %}
+    <div class="installed-app-row"
+         data-search="{{ (item.display_name ~ ' ' ~ item.process_name ~ ' ' ~ (item.publisher or ''))|lower }}"
+         data-mode="{{ item.current_mode }}"
+         data-suggested="{{ item.suggested_group }}">
+      <div class="installed-app-info">
+        {% if item.icon_b64 %}
+        <img class="installed-app-icon-img" src="data:image/png;base64,{{ item.icon_b64 }}" alt="" width="32" height="32" loading="lazy" />
+        {% else %}
+        <span class="installed-app-icon-fallback {{ item.suggested_group }}" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9h6v6H9z"/>
+          </svg>
+        </span>
+        {% endif %}
+        <div class="installed-app-meta">
+          <div class="installed-app-title-line">
+            <span class="installed-app-name">{{ item.display_name }}</span>
+            {% if item.publisher %}
+            <span class="badge badge-sky installed-app-pub" title="Nhà phát hành: {{ item.publisher }}">{{ item.publisher }}</span>
+            {% endif %}
+            {% if item.has_multi_signal %}
+            <span class="badge badge-teal installed-app-sig" title="Tự động nhận diện ngay cả khi ứng dụng cập nhật hoặc đổi tên tệp">Đa tín hiệu ✓</span>
+            {% endif %}
+          </div>
+          <div class="installed-app-sub">
+            <span>{{ item.process_name }}</span>
+            {% if item.suggested_group == 'games' %}
+            <span>· Gợi ý: Giải trí / Game</span>
+            {% elif item.suggested_group == 'education' %}
+            <span>· Gợi ý: Học tập</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="ogk-app-mode-group" role="group" aria-label="Chế độ cho {{ item.display_name }}">
+        <button type="button"
+                class="ogk-mode-btn {% if item.current_mode == 'allow' %}active-allow{% endif %}"
+                hx-post="/dashboard/partials/set-app-rule/{{ child.id }}"
+                hx-vals='{"process_name":{{ item.process_name|tojson }},"display_name":{{ item.display_name|tojson }},"mode":"allow"}'
+                hx-target="#installed-apps-panel"
+                hx-swap="outerHTML">
+          Cho phép
+        </button>
+        <button type="button"
+                class="ogk-mode-btn {% if item.current_mode == 'education' %}active-edu{% endif %}"
+                hx-post="/dashboard/partials/set-app-rule/{{ child.id }}"
+                hx-vals='{"process_name":{{ item.process_name|tojson }},"display_name":{{ item.display_name|tojson }},"mode":"education"}'
+                hx-target="#installed-apps-panel"
+                hx-swap="outerHTML">
+          Học tập
+        </button>
+        <button type="button"
+                class="ogk-mode-btn {% if item.current_mode == 'games' %}active-games{% endif %}"
+                hx-post="/dashboard/partials/set-app-rule/{{ child.id }}"
+                hx-vals='{"process_name":{{ item.process_name|tojson }},"display_name":{{ item.display_name|tojson }},"mode":"games"}'
+                hx-target="#installed-apps-panel"
+                hx-swap="outerHTML">
+          Giải trí / Game
+        </button>
+        <button type="button"
+                class="ogk-mode-btn {% if item.current_mode == 'block' %}active-block{% endif %}"
+                hx-post="/dashboard/partials/set-app-rule/{{ child.id }}"
+                hx-vals='{"process_name":{{ item.process_name|tojson }},"display_name":{{ item.display_name|tojson }},"mode":"block"}'
+                hx-target="#installed-apps-panel"
+                hx-swap="outerHTML">
+          Chặn
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p id="installed-apps-no-match" class="req-empty-line" style="display:none;margin-top:10px;">
+    Không tìm thấy ứng dụng nào khớp với bộ lọc hiện tại.
+  </p>
+  {% else %}
+  <div class="glass-inset" style="padding:16px;text-align:center;">
+    <p style="margin:0;font-weight:700;color:var(--text-main);">Đang chờ máy của {{ child.name }} gửi danh sách ứng dụng đã cài.</p>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--text-muted);">
+      OGK tự động khám phá ứng dụng hệ thống khi khởi động và mỗi 30 phút (chỉ đọc danh mục ứng dụng, không đọc tài liệu cá nhân — NT2).
+    </p>
+  </div>
+  {% endif %}
+
+  <script>
+    (function () {
+      window._ogkAppFilter = window._ogkAppFilter || 'all';
+      window.ogkFilterInstalledApps = function () {
+        var input = document.getElementById('installed-apps-search');
+        var q = (input && input.value ? input.value : '').trim().toLowerCase();
+        var modeFilter = window._ogkAppFilter || 'all';
+        var rows = document.querySelectorAll('#installed-apps-list .installed-app-row');
+        var visible = 0;
+        rows.forEach(function (row) {
+          var hay = row.getAttribute('data-search') || '';
+          var mode = row.getAttribute('data-mode') || 'allow';
+          var sug = row.getAttribute('data-suggested') || 'general';
+          var matchText = !q || hay.indexOf(q) !== -1;
+          var matchMode = (modeFilter === 'all')
+            || (modeFilter === 'block' && mode === 'block')
+            || (modeFilter === 'games' && (mode === 'games' || sug === 'games'))
+            || (modeFilter === 'education' && (mode === 'education' || sug === 'education'));
+          var show = matchText && matchMode;
+          row.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        });
+        var emptyEl = document.getElementById('installed-apps-no-match');
+        if (emptyEl) emptyEl.style.display = (rows.length > 0 && visible === 0) ? 'block' : 'none';
+      };
+      window.ogkSetAppFilter = function (filterKey, btn) {
+        window._ogkAppFilter = filterKey;
+        document.querySelectorAll('.ogk-app-filter-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        window.ogkFilterInstalledApps();
+      };
+    })();
+  </script>
+</div>
+{% if oob_policy_version %}
+<span class="badge badge-sky" id="policy-version-label" hx-swap-oob="true" title="Mã đồng bộ thiết bị #{{ oob_policy_version }}">Đã đồng bộ{% if oob_policy_updated_at %} · {{ oob_policy_updated_at|vn_time }}{% endif %}</span>
+{% endif %}
+{% if oob_toast_message %}
+<div id="global-toast" hx-swap-oob="innerHTML">
+  <div class="toast {% if oob_toast_error %}toast-err{% else %}toast-ok{% endif %}">
+    <span>{{ oob_toast_message }}</span>
+    <button type="button" onclick="this.parentElement.remove()" aria-label="Đóng thông báo"
+            style="background:none;border:none;color:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 2px;line-height:1;">✕</button>
+  </div>
+</div>
+{% endif %}

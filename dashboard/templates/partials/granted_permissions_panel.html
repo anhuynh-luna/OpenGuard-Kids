@@ -1,0 +1,141 @@
+{% set show_expanded = has_any_grants or blocked_apps %}
+{% if not show_expanded %}
+<div id="granted-permissions-panel" {% if oob_grants %}hx-swap-oob="true"{% endif %} class="ogk-quiet-bar">
+  <span>Đang áp dụng lịch chuẩn · Chưa cấp thêm phút nào</span>
+  {% if undo_target_version %}
+  <button type="button" class="btn btn-outline btn-sm" style="min-height:32px;padding:4px 12px;font-size:12.5px;"
+          title="Hoàn tác thay đổi cấu hình gần nhất"
+          hx-post="/dashboard/partials/undo-policy/{{ active_child.id }}"
+          hx-vals='{"from_page":"overview"}'
+          hx-target="#granted-permissions-panel"
+          hx-swap="outerHTML">
+    ↩ Hoàn tác: {{ undo_target_desc or 'Bước vừa rồi' }}
+  </button>
+  {% endif %}
+</div>
+{% else %}
+<div id="granted-permissions-panel" {% if oob_grants %}hx-swap-oob="true"{% endif %}
+     class="glass-inset" style="margin-top:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <strong style="font-size:14px;color:var(--brand-primary);display:inline-flex;align-items:center;gap:6px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+      <span>Đang cấp thêm &amp; Ngoại lệ</span>
+    </strong>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      {% if undo_target_version %}
+      <button type="button" class="btn btn-outline btn-sm"
+              title="Hoàn tác thay đổi cấu hình gần nhất"
+              hx-post="/dashboard/partials/undo-policy/{{ active_child.id }}"
+              hx-vals='{"from_page":"overview"}'
+              hx-target="#granted-permissions-panel"
+              hx-swap="outerHTML">
+        ↩ Hoàn tác: {{ undo_target_desc or 'Bước vừa rồi' }}
+      </button>
+      {% endif %}
+      {% if has_any_grants %}
+      <button type="button" class="btn btn-sun btn-sm"
+              hx-post="/dashboard/partials/revoke-all-grants/{{ active_child.id }}"
+              hx-confirm="Thu hồi toàn bộ giờ cộng thêm, chế độ mở tự do và các trang web đang mở ngoại lệ của {{ active_child.name }}?"
+              hx-target="#granted-permissions-panel"
+              hx-swap="outerHTML">
+        ↩ Thu hồi tất cả
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;">
+    <!-- Thời gian cộng thêm hôm nay -->
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="color:var(--text-muted);font-weight:600;">Thời gian cấp thêm hôm nay:</span>
+        {% if bonus_today_min and bonus_today_min > 0 %}
+          <span class="badge badge-teal">+{{ bonus_today_min }} phút</span>
+        {% else %}
+          <span style="color:var(--text-muted);">Chưa cấp thêm phút nào</span>
+        {% endif %}
+      </div>
+      {% if bonus_today_min and bonus_today_min > 0 %}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm"
+                hx-post="/dashboard/partials/revoke-time/{{ active_child.id }}"
+                hx-vals='{"mode":"15","minutes":"15"}'
+                hx-target="#granted-permissions-panel"
+                hx-swap="outerHTML">
+          ↩ Hoàn tác -15 phút
+        </button>
+        {% if bonus_today_min > 15 %}
+        <button type="button" class="btn btn-outline btn-sm" style="color:#92400E;border-color:rgba(251,191,36,0.6);"
+                hx-post="/dashboard/partials/revoke-time/{{ active_child.id }}"
+                hx-vals='{"mode":"all"}'
+                hx-target="#granted-permissions-panel"
+                hx-swap="outerHTML">
+          ↩ Thu hồi hết (+{{ bonus_today_min }}p)
+        </button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Chế độ mở tự do tạm thời -->
+    {% if active_pause_until %}
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px dashed rgba(15,23,42,0.1);">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="color:var(--text-muted);font-weight:600;">Chế độ tự do tạm thời:</span>
+        <span class="badge badge-sun">Đang mở đến {{ active_pause_until|vn_time }}</span>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" style="color:#92400E;border-color:rgba(251,191,36,0.6);"
+              hx-post="/dashboard/partials/revoke-time/{{ active_child.id }}"
+              hx-vals='{"mode":"pause"}'
+              hx-target="#granted-permissions-panel"
+              hx-swap="outerHTML">
+        ↩ Tắt tự do (Áp dụng lại luật)
+      </button>
+    </div>
+    {% endif %}
+
+    <!-- Các trang web đã cấp quyền mở ngoại lệ -->
+    {% if custom_allow_domains %}
+    <div style="padding-top:8px;border-top:1px dashed rgba(15,23,42,0.1);">
+      <div style="color:var(--text-muted);font-weight:600;margin-bottom:6px;">Trang web đang mở ngoại lệ:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% for dom in custom_allow_domains %}
+        <span class="badge badge-teal">
+          {{ dom }}
+          <button type="button" title="Thu hồi quyền mở {{ dom }}"
+                  hx-post="/dashboard/partials/remove-allow-domain/{{ active_child.id }}"
+                  hx-vals='{"domain":"{{ dom }}","from_grants":"1"}'
+                  hx-target="#granted-permissions-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">↩ Thu hồi</button>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Ứng dụng đang chặn -->
+    {% if blocked_apps %}
+    <div style="padding-top:8px;border-top:1px dashed rgba(15,23,42,0.1);">
+      <div style="color:var(--text-muted);font-weight:600;margin-bottom:6px;">Ứng dụng đang tạm chặn:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% for app in blocked_apps %}
+        <span class="badge badge-coral" title="{{ app }}">
+          {{ app|app_friendly }}
+          <button type="button" title="Mở chặn {{ app }}"
+                  hx-post="/dashboard/partials/instant-unblock-app/{{ active_child.id }}"
+                  hx-vals='{"process_name":"{{ app }}","from_grants":"1"}'
+                  hx-target="#granted-permissions-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">✓ Mở lại</button>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

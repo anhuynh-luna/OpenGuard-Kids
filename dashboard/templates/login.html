@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập — OGK Đồng hành cùng Con{% endblock %}
+{% block body_class %}login-body{% endblock %}
+
+{% block body %}
+<main class="login-wrapper">
+  <div style="text-align:center;margin-bottom:22px;">
+    <div class="login-hero-badge" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+    </div>
+    <h1 style="margin:0;font-size:25px;font-weight:800;letter-spacing:-0.02em;color:var(--brand-primary);">OGK — Đồng hành cùng Con</h1>
+    <p style="margin:6px 0 0;color:var(--text-muted);font-size:14px;font-weight:600;">
+      Công cụ đồng hành minh bạch, an toàn — không phải phần mềm theo dõi lén
+    </p>
+  </div>
+
+  <div class="login-card">
+    <!-- Segmented Control chuyển đổi Phụ huynh / Sổ tay của Em -->
+    <div class="ogk-segmented ogk-segmented-full" role="tablist" aria-label="Chọn đối tượng đăng nhập" style="margin-bottom:20px;">
+      <button type="button" id="tab-parent-btn" class="ogk-seg-btn active brand" role="tab" aria-selected="true" onclick="switchTab('parent')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>Phụ huynh</span>
+      </button>
+      <button type="button" id="tab-child-btn" class="ogk-seg-btn" role="tab" aria-selected="false" onclick="switchTab('child')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>Sổ tay của Em</span>
+      </button>
+    </div>
+
+    <div id="auth-error" class="toast toast-err" style="display:none;"></div>
+
+    <!-- Tab Phụ huynh -->
+    <form id="parent-login-form">
+      <div class="form-group">
+        <label class="form-label" for="parent-email">Email phụ huynh</label>
+        <input class="form-input" id="parent-email" name="email" type="email" required placeholder="phuhuynh@ogk.local" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="parent-password">Mật khẩu (tối thiểu 10 ký tự)</label>
+        <input class="form-input" id="parent-password" name="password" type="password" required minlength="10" placeholder="••••••••••" />
+      </div>
+      <div class="form-group" id="parent-totp-group" style="display:none;">
+        <label class="form-label" for="parent-totp">Mã xác thực 2FA (6 chữ số TOTP)</label>
+        <input class="form-input" id="parent-totp" name="totp_code" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số từ Authenticator" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Đăng nhập bảng điều khiển</button>
+      <p style="text-align:center;margin:14px 0 0;font-size:13.5px;font-weight:600;">
+        <a href="#" onclick="switchTab('register'); return false;">Chưa có tài khoản? Đăng ký Phụ huynh mới</a>
+      </p>
+    </form>
+
+    <!-- Form Đăng ký Phụ huynh mới -->
+    <form id="parent-register-form" style="display:none;">
+      <div class="form-group">
+        <label class="form-label" for="reg-name">Họ tên Phụ huynh</label>
+        <input class="form-input" id="reg-name" type="text" required placeholder="Ví dụ: Mẹ Hoa" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-email">Email đăng nhập</label>
+        <input class="form-input" id="reg-email" type="email" required placeholder="mehoa@ogk.local" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-password">Mật khẩu (tối thiểu 10 ký tự, có chữ hoa, thường &amp; số)</label>
+        <input class="form-input" id="reg-password" type="password" required minlength="10" placeholder="••••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Tạo tài khoản &amp; Đăng nhập</button>
+      <p style="text-align:center;margin:14px 0 0;font-size:13.5px;font-weight:600;">
+        <a href="#" onclick="switchTab('parent'); return false;">← Quay lại đăng nhập</a>
+      </p>
+    </form>
+
+    <!-- Tab Trẻ em (child-view) -->
+    <form id="child-login-form" style="display:none;">
+      <div class="glass-inset" style="margin-bottom:16px;padding:12px 14px;background:rgba(224,242,254,0.65);border-color:rgba(125,211,252,0.7);">
+        <p style="margin:0;color:#0369A1;font-weight:700;font-size:14.5px;">
+          Chào em! Nhập mã hồ sơ và mã PIN để xem hôm nay em đã dùng máy tính thế nào nhé.
+        </p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="child-id-input">Mã hồ sơ của em</label>
+        <input class="form-input" id="child-id-input" name="child_id" type="number" min="1" value="1" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="child-pin-input">Mã PIN của em</label>
+        <input class="form-input" id="child-pin-input" name="pin" type="password" inputmode="numeric" minlength="4" maxlength="16" required placeholder="Ví dụ: 2468" />
+      </div>
+      <button type="submit" class="btn btn-sky" style="width:100%;margin-top:4px;">Mở sổ tay OGK của em</button>
+    </form>
+  </div>
+
+  <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:18px;font-weight:600;">
+    Tuân thủ Nghị định 13/2023/NĐ-CP &amp; Luật Trẻ em 2016.<br />
+    Tổng đài bảo vệ trẻ em miễn phí 24/7: <strong>111</strong> (<a href="https://tongdai111.vn" target="_blank" rel="noopener">tongdai111.vn</a>)
+  </p>
+</main>
+
+<script>
+const OGK_CSRF = "{{ csrf_token or '' }}";
+
+function switchTab(mode) {
+  const pForm = document.getElementById("parent-login-form");
+  const rForm = document.getElementById("parent-register-form");
+  const cForm = document.getElementById("child-login-form");
+  const pBtn = document.getElementById("tab-parent-btn");
+  const cBtn = document.getElementById("tab-child-btn");
+  document.getElementById("auth-error").style.display = "none";
+
+  if (mode === "parent") {
+    pForm.style.display = "block";
+    rForm.style.display = "none";
+    cForm.style.display = "none";
+    pBtn.className = "ogk-seg-btn active brand";
+    cBtn.className = "ogk-seg-btn";
+    pBtn.setAttribute("aria-selected", "true");
+    cBtn.setAttribute("aria-selected", "false");
+  } else if (mode === "register") {
+    pForm.style.display = "none";
+    rForm.style.display = "block";
+    cForm.style.display = "none";
+    pBtn.className = "ogk-seg-btn active brand";
+    cBtn.className = "ogk-seg-btn";
+    pBtn.setAttribute("aria-selected", "true");
+    cBtn.setAttribute("aria-selected", "false");
+  } else {
+    pForm.style.display = "none";
+    rForm.style.display = "none";
+    cForm.style.display = "block";
+    pBtn.className = "ogk-seg-btn";
+    cBtn.className = "ogk-seg-btn active sky";
+    pBtn.setAttribute("aria-selected", "false");
+    cBtn.setAttribute("aria-selected", "true");
+  }
+}
+
+function showError(msg) {
+  const box = document.getElementById("auth-error");
+  box.textContent = msg;
+  box.style.display = "block";
+}
+
+function authJsonHeaders() {
+  const h = { "Content-Type": "application/json" };
+  if (OGK_CSRF) h["X-CSRF-Token"] = OGK_CSRF;
+  return h;
+}
+
+document.getElementById("parent-login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const bodyObj = {
+    email: document.getElementById("parent-email").value,
+    password: document.getElementById("parent-password").value
+  };
+  const totpVal = (document.getElementById("parent-totp")?.value || "").trim();
+  if (totpVal) bodyObj.totp_code = totpVal;
+  const res = await fetch("/api/v1/auth/login", {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify(bodyObj)
+  });
+  if (res.ok) {
+    window.location.href = "/dashboard/parent";
+  } else {
+    const data = await res.json().catch(() => ({}));
+    const msg = data.detail || "Không thể đăng nhập. Vui lòng thử lại.";
+    if (String(msg).includes("2FA")) {
+      document.getElementById("parent-totp-group").style.display = "block";
+      document.getElementById("parent-totp").focus();
+    }
+    showError(msg);
+  }
+});
+
+document.getElementById("parent-register-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = document.getElementById("reg-email").value.trim();
+  const password = document.getElementById("reg-password").value;
+  const display_name = document.getElementById("reg-name").value.trim();
+  const regRes = await fetch("/api/v1/auth/register", {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify({ email, display_name, password })
+  });
+  if (!regRes.ok) {
+    const data = await regRes.json().catch(() => ({}));
+    showError(typeof data.detail === "string" ? data.detail : "Không thể đăng ký. Kiểm tra độ mạnh mật khẩu (10+ ký tự, chữ hoa, thường & số).");
+    return;
+  }
+  const loginRes = await fetch("/api/v1/auth/login", {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify({ email, password })
+  });
+  if (loginRes.ok) window.location.href = "/dashboard/parent";
+});
+
+document.getElementById("child-login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const res = await fetch("/api/v1/auth/child-view", {
+    method: "POST",
+    headers: authJsonHeaders(),
+    body: JSON.stringify({
+      child_id: parseInt(document.getElementById("child-id-input").value, 10),
+      pin: document.getElementById("child-pin-input").value
+    })
+  });
+  if (res.ok) {
+    window.location.href = "/dashboard/child";
+  } else {
+    const data = await res.json().catch(() => ({}));
+    showError(data.detail || "Mã PIN chưa đúng. Em thử lại nhé!");
+  }
+});
+</script>
+{% endblock %}

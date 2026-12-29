@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body_class %}child-body{% endblock %}
+
+{% block body %}
+<div class="child-container">
+  <header class="child-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="child-avatar" aria-hidden="true">{{ child.name[0]|upper }}</div>
+      <div>
+        <div style="font-size:21px;font-weight:800;color:var(--kid-sky);letter-spacing:-0.01em;">Sổ tay OGK của {{ child.name }}</div>
+        <div style="font-size:13.5px;color:var(--text-muted);font-weight:600;">Người bạn đồng hành minh bạch cùng em mỗi ngày</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      {% if is_parent_preview %}
+      <a href="/dashboard/parent?child_id={{ child.id }}" class="btn btn-outline btn-sm">← Về trang Phụ huynh</a>
+      {% else %}
+      <button type="button" class="btn btn-outline btn-sm" onclick="childLogout()">Đăng xuất</button>
+      {% endif %}
+    </div>
+  </header>
+
+  <nav class="child-nav" aria-label="Menu sổ tay của em">
+    <a href="/dashboard/child?child_id={{ child.id }}" class="{% if child_tab == 'today' %}active{% endif %}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      </svg>
+      <span>Hôm nay em đã dùng gì</span>
+    </a>
+    <a href="/dashboard/child/privacy?child_id={{ child.id }}" class="{% if child_tab == 'privacy' %}active{% endif %}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+      <span>OGK ghi nhận gì về em?</span>
+    </a>
+    <a href="/dashboard/child/audit?child_id={{ child.id }}" class="{% if child_tab == 'audit' %}active{% endif %}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <span>Bố mẹ đã đổi luật gì?</span>
+    </a>
+  </nav>
+
+  {% block child_content %}{% endblock %}
+
+  <footer class="child-footer">
+    <span style="color:var(--text-secondary);font-weight:600;">
+      Gặp lỗi hoặc cần trợ giúp khẩn cấp? Gọi miễn phí <strong>111</strong>
+      (<a href="https://tongdai111.vn" target="_blank" rel="noopener">tongdai111.vn</a>)
+    </span>
+    {% if not is_parent_preview %}
+    <button type="button" class="btn btn-outline btn-sm" style="color:var(--alert-coral);border-color:rgba(251,113,133,0.5);" onclick="childLogout()">
+      Ngắt phiên &amp; Thoát ngay
+    </button>
+    {% endif %}
+  </footer>
+</div>
+
+<script>
+async function childLogout() {
+  await fetch("/api/v1/auth/logout", {
+    method: "POST",
+    headers: { "X-CSRF-Token": "{{ csrf_token }}" }
+  });
+  window.location.href = "/dashboard/login";
+}
+</script>
+{% endblock %}

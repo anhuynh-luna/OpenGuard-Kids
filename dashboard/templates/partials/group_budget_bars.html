@@ -1,0 +1,20 @@
+<!-- Thanh tiến độ ngân sách theo nhóm (hiển thị giống hệt nhau ở Phụ huynh & Trẻ em — NT5) -->
+<div class="group-budget-grid">
+  {% for bar in group_progress %}
+  <div class="glass-inset group-budget-item">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+      <strong style="font-size:14px;color:var(--text-main);">{{ bar.label }}</strong>
+      <span class="badge {{ bar.badge_class }}" style="font-size:12px;">
+        {% if bar.unlimited %}
+          {{ bar.used_min }}p · Không giới hạn
+        {% else %}
+          {{ bar.used_min }} / {{ bar.budget_min }} phút
+        {% endif %}
+      </span>
+    </div>
+    <div class="bar-bg" style="height:10px;border-radius:999px;">
+      <div class="bar-val {{ bar.fill_class }}" style="width:{{ bar.percent }}%;height:100%;border-radius:999px;"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>

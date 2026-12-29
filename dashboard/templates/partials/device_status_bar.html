@@ -1,0 +1,57 @@
+<div id="device-status-panel" {% if oob_status %}hx-swap-oob="true"{% endif %}
+     hx-get="/dashboard/partials/device-status?child_id={{ active_child.id }}"
+     hx-trigger="every 5s"
+     hx-swap="outerHTML">
+  <div class="hero-top">
+    <div class="hero-identity">
+      <div class="hero-avatar" aria-hidden="true">
+        {{ active_child.name[0]|upper }}
+        {% if primary_device %}
+        <span class="hero-avatar-dot dot-{{ primary_device.status }}"></span>
+        {% else %}
+        <span class="hero-avatar-dot dot-offline"></span>
+        {% endif %}
+      </div>
+      <div style="min-width:0;">
+        <h1 class="hero-name">{{ active_child.name }}</h1>
+        <div class="hero-badges">
+          <span class="badge badge-sky" title="Mã hồ sơ: {{ active_child.id }}">Nhóm {{ active_child.age_group }} tuổi</span>
+          {% if primary_device %}
+            <span class="badge {% if primary_device.status == 'online' %}badge-teal{% elif primary_device.status == 'locked' %}badge-coral{% else %}badge-muted{% endif %}">
+              <span class="status-dot dot-{{ primary_device.status }}"></span>
+              {{ primary_device.device_name }} — {% if primary_device.status == 'locked' %}Đang khóa{% elif primary_device.status == 'online' %}Đang kết nối{% elif primary_device.status == 'offline' %}Ngoại tuyến{% else %}{{ primary_device.status }}{% endif %}
+            </span>
+          {% else %}
+            <span class="badge badge-muted">Chưa ghép đôi thiết bị</span>
+          {% endif %}
+          {% if bonus_today_min and bonus_today_min > 0 %}
+            <span class="badge badge-teal">+{{ bonus_today_min }}p đã cấp</span>
+          {% endif %}
+          {% if active_pause_until %}
+            <span class="badge badge-sun">Đang mở tự do</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <a href="/api/v1/reports/{{ active_child.id }}/export?days=7" class="btn btn-outline btn-sm">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>Xuất báo cáo CSV</span>
+    </a>
+  </div>
+
+  {% set pct = ((used_today_min / quota_today_min) * 100) if quota_today_min > 0 else 0 %}
+  {% set pct_clamped = 100 if pct > 100 else pct %}
+  <div class="hero-energy-box">
+    <div class="hero-energy-meta">
+      <span>Thời lượng hôm nay: <strong>{{ used_today_min }} / {{ quota_today_min }} phút</strong></span>
+      <span class="hero-energy-remaining">Còn lại {{ remaining_today_min }} phút</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill {% if pct >= 90 %}danger{% elif pct >= 75 %}warn{% endif %}" style="width: {{ pct_clamped|round(1) }}%;"></div>
+    </div>
+  </div>
+</div>

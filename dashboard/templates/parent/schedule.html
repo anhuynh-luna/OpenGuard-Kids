@@ -1,0 +1,247 @@
+{% extends "parent/layout.html" %}
+{% block title %}Lịch &amp; Quy tắc — OGK{% endblock %}
+{% block head_extra %}
+<script src="/static/js/schedule-grid.js" defer></script>
+{% endblock %}
+
+{% block content %}
+{% if active_child and policy %}
+<form hx-post="/dashboard/partials/policy/{{ active_child.id }}" hx-target="#global-toast">
+  <input type="hidden" id="schedule_matrix_input" name="schedule_matrix_json" value='{{ policy.schedule_matrix_json }}' />
+  <input type="hidden" id="custom_block_domains_text" name="custom_block_domains_text" value="{{ custom_block_domains_str }}" />
+  <input type="hidden" id="custom_allow_domains_text" name="custom_allow_domains_text" value="{{ custom_allow_domains_str }}" />
+
+  <!-- Khối 1: Hạn mức & Lịch dùng máy -->
+  <section class="card">
+    <div class="card-header">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h1 class="card-title" style="margin:0;">Hạn mức &amp; Lịch dùng máy của {{ active_child.name }}</h1>
+        <span class="badge badge-sky" id="policy-version-label" title="Mã đồng bộ thiết bị #{{ policy.version }}">Đã đồng bộ{% if policy.updated_at %} · {{ policy.updated_at|vn_time }}{% endif %}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span id="schedule-undo-slot">
+          {% if undo_target_version %}
+          <button type="button" class="btn btn-outline btn-sm"
+                  title="Hoàn tác thay đổi cấu hình gần nhất"
+                  hx-post="/dashboard/partials/undo-policy/{{ active_child.id }}"
+                  hx-vals='{"from_page":"schedule"}'
+                  hx-confirm="Hoàn tác cấu hình về: {{ undo_target_desc or 'Bước vừa rồi' }}?"
+                  hx-target="#global-toast">
+            ↩ Hoàn tác: {{ undo_target_desc or 'Bước vừa rồi' }}
+          </button>
+          {% endif %}
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" style="color:var(--text-muted);"
+                title="Đưa hạn mức về 90p/120p, lịch chuẩn và gỡ toàn bộ web/app chặn riêng"
+                hx-post="/dashboard/partials/reset-policy-defaults/{{ active_child.id }}"
+                hx-vals='{"from_page":"schedule"}'
+                hx-confirm="Khôi phục toàn bộ hạn mức (90p ngày thường / 120p cuối tuần), lịch chuẩn và gỡ các web/app chặn riêng về mặc định?"
+                hx-target="#global-toast">
+          ↺ Khôi phục mặc định
+        </button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="weekday_quota_min">Ngày thường (Thứ 2 – Thứ 6, phút/ngày)</label>
+        <input class="form-input" id="weekday_quota_min" name="weekday_quota_min" type="number" min="0" max="600" value="{{ policy.weekday_quota_min }}" />
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="weekend_quota_min">Cuối tuần (Thứ 7 – Chủ nhật, phút/ngày)</label>
+        <input class="form-input" id="weekend_quota_min" name="weekend_quota_min" type="number" min="0" max="600" value="{{ policy.weekend_quota_min }}" />
+      </div>
+    </div>
+
+    <!-- Ngân sách theo nhóm ứng dụng (F1 Nên có) + Múi giờ gia đình chống vượt rào M6 -->
+    <div class="glass-inset" style="padding:14px 16px;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div>
+          <strong style="font-size:15px;color:var(--text-main);">Ngân sách theo nhóm ứng dụng</strong>
+          <div style="font-size:12.5px;color:var(--text-muted);">Đặt 0 phút để không giới hạn (khuyên dùng cho nhóm Học tập).</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <label for="timezone_offset_min" style="font-size:12.5px;font-weight:700;color:var(--text-secondary);">Múi giờ khóa lịch:</label>
+          <select id="timezone_offset_min" name="timezone_offset_min" class="form-select" style="width:auto;min-height:34px;padding:4px 10px;font-size:13px;">
+            {% set cur_tz = timezone_offset_min if timezone_offset_min is defined else 420 %}
+            <option value="420" {% if cur_tz == 420 %}selected{% endif %}>Việt Nam (GMT+7)</option>
+            <option value="480" {% if cur_tz == 480 %}selected{% endif %}>Singapore / Đài Loan (GMT+8)</option>
+            <option value="540" {% if cur_tz == 540 %}selected{% endif %}>Nhật Bản / Hàn Quốc (GMT+9)</option>
+            <option value="0" {% if cur_tz == 0 %}selected{% endif %}>UTC (GMT+0)</option>
+            <option value="-300" {% if cur_tz == -300 %}selected{% endif %}>Mỹ Bờ Đông (GMT-5)</option>
+          </select>
+        </div>
+      </div>
+
+      {% set gb = group_budgets or {} %}
+      {% set gb_edu = gb.get('education', 0) %}
+      {% set gb_games = gb.get('games', 45) %}
+      {% set gb_ent = gb.get('entertainment', 30) %}
+      <div class="grid-3" style="gap:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;">
+            <label for="gb_education">Học tập</label>
+            <span id="gb_education_lbl" style="color:var(--brand-primary);">{{ 'Không giới hạn' if gb_edu == 0 else (gb_edu ~ ' phút') }}</span>
+          </div>
+          <input type="range" id="gb_education" name="gb_education" min="0" max="240" step="15" value="{{ gb_edu }}"
+                 style="width:100%;accent-color:var(--brand-primary);"
+                 oninput="document.getElementById('gb_education_lbl').textContent = this.value == 0 ? 'Không giới hạn' : (this.value + ' phút')" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;">
+            <label for="gb_games">Trò chơi</label>
+            <span id="gb_games_lbl" style="color:#B45309;">{{ 'Không giới hạn' if gb_games == 0 else (gb_games ~ ' phút') }}</span>
+          </div>
+          <input type="range" id="gb_games" name="gb_games" min="0" max="180" step="5" value="{{ gb_games }}"
+                 style="width:100%;accent-color:#D97706;"
+                 oninput="document.getElementById('gb_games_lbl').textContent = this.value == 0 ? 'Không giới hạn' : (this.value + ' phút')" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;">
+            <label for="gb_entertainment">Giải trí</label>
+            <span id="gb_entertainment_lbl" style="color:var(--kid-sky);">{{ 'Không giới hạn' if gb_ent == 0 else (gb_ent ~ ' phút') }}</span>
+          </div>
+          <input type="range" id="gb_entertainment" name="gb_entertainment" min="0" max="180" step="5" value="{{ gb_ent }}"
+                 style="width:100%;accent-color:var(--kid-sky);"
+                 oninput="document.getElementById('gb_entertainment_lbl').textContent = this.value == 0 ? 'Không giới hạn' : (this.value + ' phút')" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Chọn nhanh mẫu lịch 1 chạm -->
+    <div style="margin-bottom:12px;">
+      <div class="form-label" style="margin-bottom:8px;">Chọn nhanh mẫu khung giờ</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-soft btn-sm" data-schedule-preset="primary_school">Lịch tiểu học (19:00–20:30)</button>
+        <button type="button" class="btn btn-outline btn-sm" data-schedule-preset="balanced">Cân bằng (07:00–21:00)</button>
+        <button type="button" class="btn btn-outline btn-sm" data-schedule-preset="all_day">Cho phép cả ngày</button>
+      </div>
+    </div>
+
+    <!-- Chạm nhanh theo ngày -->
+    <div class="glass-inset" style="padding:12px 14px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label for="mobile-day-select" style="font-weight:700;font-size:13.5px;color:var(--text-secondary);">Chỉnh nhanh cho:</label>
+        <select id="mobile-day-select" class="form-select" style="width:auto;min-height:36px;padding:5px 12px;">
+          {% for d_label in day_labels %}
+          <option value="{{ loop.index0 }}">{{ d_label }}</option>
+          {% endfor %}
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" data-mobile-range="14-18">07:00–09:00</button>
+        <button type="button" class="btn btn-outline btn-sm" data-mobile-range="28-34">14:00–17:00</button>
+        <button type="button" class="btn btn-outline btn-sm" data-mobile-range="38-41">19:00–20:30</button>
+        <button type="button" class="btn btn-outline btn-sm" data-mobile-range="41-44">20:30–22:00</button>
+      </div>
+    </div>
+
+    <!-- Lưới chi tiết 7x48 (thu gọn mặc định để giao diện thoáng, bấm mở khi cần chỉnh từng 30 phút) -->
+    <details class="ogk-collapse">
+      <summary>Chỉnh chi tiết từng khung 30 phút (Lịch 7 ngày × 24 giờ)</summary>
+      <div class="ogk-collapse-body">
+        <p class="card-sub" style="margin:10px 0 10px;">
+          Ô màu <strong>xanh ngọc</strong> là giờ được dùng máy, ô màu <strong>xám nhạt</strong> là giờ nghỉ ngơi. Kéo chuột để tô nhanh nhiều ô.
+        </p>
+        <div class="schedule-wrap">
+          <table id="schedule-grid-table" class="schedule-table" aria-label="Ma trận lịch 7x48">
+            <thead>
+              <tr>
+                <th></th>
+                {% for h in range(24) %}
+                <th colspan="2">{{ "%02d"|format(h) }}h</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for d_label in day_labels %}
+              {% set d_idx = loop.index0 %}
+              <tr>
+                <td class="schedule-day-label">{{ d_label }}</td>
+                {% for s_idx in range(48) %}
+                <td><div class="slot-cell" data-day="{{ d_idx }}" data-slot="{{ s_idx }}" title="{{ d_label }} {{ '%02d:%02d'|format(s_idx // 2, (s_idx % 2) * 30) }}"></div></td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- Khối 2: Lọc nội dung theo chủ đề & Bảo vệ tìm kiếm -->
+  <section class="card">
+    <h2 class="card-title">Lọc trang web theo chủ đề</h2>
+    <div class="grid-3">
+      {% for cat_key, cat_label in category_labels.items() %}
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="cat_{{ cat_key }}">{{ cat_label }}</label>
+        <select class="form-select" id="cat_{{ cat_key }}" name="cat_{{ cat_key }}">
+          {% set cur = domain_categories.get(cat_key, 'allow') %}
+          <option value="allow" {% if cur == 'allow' %}selected{% endif %}>Cho phép</option>
+          <option value="budget" {% if cur == 'budget' %}selected{% endif %}>Giới hạn thời gian</option>
+          <option value="block" {% if cur == 'block' %}selected{% endif %}>Chặn</option>
+        </select>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="glass-inset" style="display:flex;gap:20px;flex-wrap:wrap;margin-top:16px;padding:13px 16px;">
+      <label style="display:flex;align-items:center;gap:9px;font-weight:700;cursor:pointer;">
+        <input type="checkbox" name="enforce_safesearch" value="1" {% if policy.enforce_safesearch %}checked{% endif %} style="width:19px;height:19px;accent-color:var(--brand-primary);" />
+        <span>Bật Tìm kiếm An toàn (SafeSearch — Google, Bing, YouTube)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:9px;font-weight:700;cursor:pointer;">
+        <input type="checkbox" name="block_doh" value="1" {% if policy.block_doh %}checked{% endif %} style="width:19px;height:19px;accent-color:var(--brand-primary);" />
+        <span>Ngăn vượt rào bộ lọc web (Chặn DNS ẩn DoH)</span>
+      </label>
+    </div>
+
+    <div class="form-group" style="margin-top:16px;">
+      <label class="form-label" for="note_for_child">Lời nhắn gửi {{ active_child.name }} (hiển thị trong Sổ tay của con)</label>
+      <input class="form-input" id="note_for_child" name="note_for_child" type="text" placeholder="Ví dụ: Mẹ chỉnh giờ học buổi tối đến 20:30 để con ngủ sớm nhé!" />
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;">Lưu thay đổi &amp; Đồng bộ xuống máy con ngay</button>
+  </section>
+</form>
+
+<!-- Khối 3: Ứng dụng trên máy của con (Tự động khám phá + 1 chạm 4 trạng thái) -->
+<section class="card">
+  <div class="card-header" style="margin-bottom:8px;">
+    <div>
+      <h2 class="card-title" style="margin:0;">Ứng dụng trên máy của {{ active_child.name }}</h2>
+      <p class="card-sub" style="margin:4px 0 0;">
+        Chọn nhanh 1 chạm trạng thái cho từng ứng dụng. OGK nhận diện đa tín hiệu (chữ ký nhà phát hành + SHA-256) nên không bị vô hiệu hóa khi game cập nhật.
+      </p>
+    </div>
+  </div>
+  {% with child=active_child %}
+    {% include "partials/installed_apps_card.html" %}
+  {% endwith %}
+</section>
+
+<!-- Khối 4: Quản lý Chặn / Mở chặn trang web & ứng dụng (1 chạm — áp dụng tức thì) -->
+<section class="card">
+  <h2 class="card-title">Chặn hoặc mở nhanh trang web &amp; ứng dụng</h2>
+  <p class="card-sub">
+    Thay đổi có hiệu lực ngay lập tức trên máy của {{ active_child.name }} (dưới 5 giây), không cần bấm Lưu lại.
+  </p>
+  {% with child=active_child %}
+    {% include "partials/domain_rules_card.html" %}
+  {% endwith %}
+</section>
+
+<!-- Khối 4: Danh sách An toàn Vĩnh viễn -->
+<section class="card card-tint-teal">
+  <h2 class="card-title" style="color:var(--brand-primary);">Trang web An toàn Vĩnh viễn (Luôn mở, không thể chặn)</h2>
+  <p style="margin:0 0 12px;font-size:14px;color:#115E59;">
+    Để bảo vệ quyền được trợ giúp khẩn cấp và học tập của trẻ em, các địa chỉ sau luôn được mở trong mọi tình huống:
+  </p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% for domain in permanent_allow_domains %}
+    <span class="badge badge-teal">{{ domain }}</span>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

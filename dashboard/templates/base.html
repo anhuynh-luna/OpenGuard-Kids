@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}OGK — Đồng hành An toàn Trực tuyến{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/ogk.css?v=2" />
+  <script src="/static/js/htmx.min.js?v=2" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRF-Token": "{{ csrf_token or "" }}"}'>
+  {% block body %}{% endblock %}
+</body>
+</html>

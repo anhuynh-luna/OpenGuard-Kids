@@ -1,0 +1,106 @@
+{% extends "child/layout.html" %}
+{% block title %}Hôm nay em đã dùng gì — Sổ tay OGK{% endblock %}
+{% block head_extra %}
+<script src="/static/js/ogk-charts.js" defer></script>
+{% endblock %}
+
+{% block child_content %}
+<!-- Lời chào & Thanh năng lượng thời gian hôm nay (Kính pastel bo 28px) -->
+<section class="card card-tint-sky">
+  <h1 style="margin:0 0 8px;font-size:26px;font-weight:800;color:#0369A1;letter-spacing:-0.01em;">
+    {{ greeting }}, {{ child.name }} ơi!
+  </h1>
+  <p style="margin:0 0 18px;color:var(--text-secondary);font-size:17.5px;">
+    Hôm nay em có <strong>{{ quota_today_min }} phút</strong> dùng máy tính.
+    Em đã dùng <strong>{{ used_today_min }} phút</strong> và còn lại
+    <strong style="color:var(--brand-primary);">{{ remaining_today_min }} phút</strong> nhé!
+  </p>
+
+  {% set pct = ((used_today_min / quota_today_min) * 100) if quota_today_min > 0 else 0 %}
+  {% set pct_clamped = 100 if pct > 100 else pct %}
+  <div class="glass-inset" style="padding:16px 18px;">
+    <div class="child-energy-bar" aria-label="Thanh thời gian hôm nay">
+      <div class="child-energy-fill" style="width:{{ pct_clamped|round(1) }}%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:var(--text-secondary);margin-top:10px;">
+      <span>Đã dùng: <strong>{{ used_today_min }} phút</strong></span>
+      <span style="color:var(--brand-primary);">Còn lại: <strong>{{ remaining_today_min }} phút</strong></span>
+    </div>
+  </div>
+
+  {% if group_progress %}
+  <div style="margin-top:14px;">
+    {% include "partials/group_budget_bars.html" %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- Nhiệm vụ thưởng thêm giờ từ Bố/Mẹ (F1 Nice-to-Have + NT3) -->
+<section class="card card-tint-teal">
+  <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;color:var(--brand-primary);">
+    🌟 Nhiệm vụ thưởng thêm giờ của {{ child.name }}
+  </h2>
+  <p style="margin:0 0 12px;font-size:15.5px;color:#115E59;">
+    Làm xong việc Bố/Mẹ giao rồi bấm nút bên dưới để nhận thêm phút dùng máy nhé!
+  </p>
+  {% with is_child_tasks_view=True %}
+    {% include "partials/child_tasks_card.html" %}
+  {% endwith %}
+</section>
+
+<!-- Góc bảo vệ mắt 20-20-20 (Kính nắng pastel bo 28px) -->
+<section class="card card-tint-sun">
+  <h2 style="margin:0 0 8px;font-size:20px;font-weight:800;color:#92400E;display:flex;align-items:center;gap:9px;">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+    <span>Mẹo bảo vệ đôi mắt 20-20-20</span>
+  </h2>
+  <p style="margin:0;color:#78350F;font-size:17px;">
+    Cứ <strong>20 phút</strong> nhìn màn hình, em hãy nhìn ra xa <strong>6 mét</strong> trong
+    <strong>20 giây</strong> để mắt luôn sáng khỏe nhé!
+  </p>
+</section>
+
+<!-- Biểu đồ 7 ngày (cùng dữ liệu gốc với phụ huynh — NT5) -->
+<section class="card">
+  <h2 class="card-title" style="color:var(--kid-sky);font-size:20px;">Thời gian em dùng máy 7 ngày qua</h2>
+  <p style="margin:0 0 14px;font-size:15.5px;color:var(--text-muted);">
+    Em và bố mẹ cùng xem chung một bảng số liệu giống hệt nhau này nhé!
+  </p>
+  <div class="glass-inset">
+    <div id="daily-usage-chart" data-series='{{ daily_series_json }}' data-color="#0284C7"></div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card card-tint-teal">
+    <h2 class="card-title" style="color:var(--brand-primary);font-size:19px;">Ứng dụng em mở nhiều nhất</h2>
+    {% if report.top_apps %}
+      {% for item in report.top_apps[:6] %}
+      <div class="list-row-glass">
+        <strong style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ item.subject }}">{{ item.subject|app_friendly }}</strong>
+        <span class="badge badge-teal" style="font-size:13.5px;flex-shrink:0;">{{ (item.duration_sec // 60) }} phút</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-muted);margin:0;">Hôm nay em chưa mở ứng dụng nào được ghi nhận.</p>
+    {% endif %}
+  </section>
+
+  <section class="card card-tint-sky">
+    <h2 class="card-title" style="color:var(--kid-sky);font-size:19px;">Trang web em đã vào</h2>
+    {% if report.top_domains %}
+      {% for item in report.top_domains[:6] %}
+      <div class="list-row-glass">
+        <strong style="font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.subject }}</strong>
+        <span class="badge badge-sky" style="font-size:13.5px;flex-shrink:0;">{{ item.count }} lần</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-muted);margin:0;">Chưa có trang web nào được ghi nhận.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

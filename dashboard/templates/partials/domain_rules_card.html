@@ -1,0 +1,209 @@
+<div id="domain-rules-panel" {% if oob_panel %}hx-swap-oob="true"{% endif %}>
+  {% if flash_msg %}
+  <div class="toast {% if flash_error %}toast-err{% else %}toast-ok{% endif %}" style="margin-bottom:14px;">
+    <span>{{ flash_msg }}</span>
+  </div>
+  {% endif %}
+
+  <div class="grid-2" style="gap:16px;">
+    <!-- Chặn thêm web nhanh -->
+    <div class="glass-inset card-tint-coral" style="padding:16px;">
+      <h3 style="margin:0 0 10px;font-size:15px;font-weight:800;color:#BE123C;">Chặn thêm trang web</h3>
+      <form hx-post="/dashboard/partials/instant-block-domain/{{ child.id }}"
+            hx-target="#domain-rules-panel"
+            hx-swap="outerHTML"
+            style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <input type="hidden" name="render_panel" value="1" />
+        <input class="form-input" name="domain" type="text" required style="flex:1;min-width:165px;"
+               placeholder="Nhập địa chỉ web (vd: tiktok.com)" />
+        <button type="submit" class="btn btn-coral btn-sm">+ Chặn</button>
+      </form>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% for dom in custom_block_domains %}
+        <span class="badge badge-coral">
+          {{ dom }}
+          <button type="button" title="Mở chặn {{ dom }}"
+                  hx-post="/dashboard/partials/instant-unblock-domain/{{ child.id }}"
+                  hx-vals='{"domain":"{{ dom }}","add_to_allow":"0","render_panel":"1"}'
+                  hx-target="#domain-rules-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">✕</button>
+        </span>
+        {% else %}
+        <span style="color:var(--text-muted);font-size:13px;">Chưa chặn riêng trang web nào.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Mở chặn / Luôn cho phép web -->
+    <div class="glass-inset card-tint-teal" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:15px;font-weight:800;color:#0F524C;">Luôn cho phép (Mở chặn nhầm)</h3>
+        {% if custom_allow_domains %}
+        <button type="button" class="btn btn-outline btn-sm" style="min-height:30px;padding:3px 10px;font-size:12px;color:#92400E;border-color:rgba(251,191,36,0.6);"
+                hx-post="/dashboard/partials/revoke-all-grants/{{ child.id }}"
+                hx-vals='{"render_domain_panel":"1"}'
+                hx-confirm="Thu hồi toàn bộ các ngoại lệ mở chặn trang web đang cấp?"
+                hx-target="#domain-rules-panel"
+                hx-swap="outerHTML">
+          ↩ Thu hồi hết
+        </button>
+        {% endif %}
+      </div>
+      <form hx-post="/dashboard/partials/instant-unblock-domain/{{ child.id }}"
+            hx-target="#domain-rules-panel"
+            hx-swap="outerHTML"
+            style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <input type="hidden" name="add_to_allow" value="1" />
+        <input type="hidden" name="render_panel" value="1" />
+        <input class="form-input" name="domain" type="text" required style="flex:1;min-width:165px;"
+               placeholder="Nhập trang cần mở (vd: olm.vn, chat.zalo.me)" />
+        <button type="submit" class="btn btn-primary btn-sm">✓ Mở chặn</button>
+      </form>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% for dom in custom_allow_domains %}
+        <span class="badge badge-teal">
+          {{ dom }}
+          <button type="button" title="Xóa khỏi danh sách cho phép {{ dom }}"
+                  hx-post="/dashboard/partials/remove-allow-domain/{{ child.id }}"
+                  hx-vals='{"domain":"{{ dom }}"}'
+                  hx-target="#domain-rules-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">✕</button>
+        </span>
+        {% else %}
+        <span style="color:var(--text-muted);font-size:13px;">Chưa có ngoại lệ mở chặn nào.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Chặn Ứng dụng & Trò chơi thân thiện 1 chạm + Tùy chọn nâng cao (SHA-256) -->
+  {% set blocked_names = blocked_app_rules|map(attribute='process_name')|list if blocked_app_rules else (blocked_apps or []) %}
+  <div class="glass-inset card-tint-coral" style="margin-top:16px;padding:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <h3 style="margin:0;font-size:15px;font-weight:800;color:#BE123C;">Chặn ứng dụng &amp; trò chơi</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Bấm trực tiếp để bật/tắt chặn. Hệ thống tự nhận diện mã bảo vệ chống đổi tên tệp.</div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" style="min-height:32px;padding:4px 12px;font-size:12.5px;color:#BE123C;border-color:rgba(251,113,133,0.45);"
+              hx-post="/dashboard/partials/apply-recommended-app-blacklist/{{ child.id }}"
+              hx-target="#domain-rules-panel"
+              hx-swap="outerHTML">
+        + Chặn nhanh nhóm Game &amp; Chat
+      </button>
+    </div>
+
+    <!-- Chip 1 chạm các ứng dụng phổ biến -->
+    <div class="ogk-app-chips">
+      {% for rec in recommended_apps %}
+        {% set is_blk = rec.process_name in blocked_names %}
+        {% if is_blk %}
+        <button type="button" class="ogk-app-chip blocked" title="Đang chặn ({{ rec.process_name }}) — bấm để mở lại"
+                hx-post="/dashboard/partials/instant-unblock-app/{{ child.id }}"
+                hx-vals='{"process_name":"{{ rec.process_name }}","render_panel":"1"}'
+                hx-target="#domain-rules-panel"
+                hx-swap="outerHTML">
+          <span>⛔ {{ rec.label }}</span>
+          <span style="opacity:0.75;font-size:11px;">✕</span>
+        </button>
+        {% else %}
+        <button type="button" class="ogk-app-chip" title="Bấm để chặn {{ rec.label }} ({{ rec.process_name }})"
+                hx-post="/dashboard/partials/instant-block-app/{{ child.id }}"
+                hx-vals='{"process_name":"{{ rec.process_name }}","render_panel":"1"}'
+                hx-target="#domain-rules-panel"
+                hx-swap="outerHTML">
+          <span>+ {{ rec.label }}</span>
+        </button>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Danh sách chi tiết các ứng dụng đang bị chặn (hiển thị tên thân thiện + .exe + SHA-256 ✓) -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+      {% if blocked_app_rules %}
+        {% for rule in blocked_app_rules %}
+        <span class="badge badge-coral" title="{{ rule.process_name }}">
+          <span>{{ rule.process_name|app_friendly }}</span>
+          <span style="opacity:0.72;font-weight:600;font-size:11.5px;">({{ rule.process_name }})</span>
+          {% if rule.sha256 %}<span title="Đã khóa dấu vân tay tệp SHA-256: {{ rule.sha256 }}" style="font-size:11px;background:rgba(255,255,255,0.9);color:#0F766E;padding:1px 6px;border-radius:999px;">SHA-256 ✓</span>{% endif %}
+          <button type="button" title="Mở chặn {{ rule.process_name }}"
+                  hx-post="/dashboard/partials/instant-unblock-app/{{ child.id }}"
+                  hx-vals='{"process_name":"{{ rule.process_name }}","render_panel":"1"}'
+                  hx-target="#domain-rules-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">✓ Mở lại</button>
+        </span>
+        {% endfor %}
+      {% elif blocked_apps %}
+        {% for app in blocked_apps %}
+        <span class="badge badge-coral" title="{{ app }}">
+          <span>{{ app|app_friendly }}</span>
+          <span style="opacity:0.72;font-weight:600;font-size:11.5px;">({{ app }})</span>
+          <button type="button" title="Mở chặn {{ app }}"
+                  hx-post="/dashboard/partials/instant-unblock-app/{{ child.id }}"
+                  hx-vals='{"process_name":"{{ app }}","render_panel":"1"}'
+                  hx-target="#domain-rules-panel"
+                  hx-swap="outerHTML"
+                  style="background:none;border:none;color:inherit;font-weight:800;cursor:pointer;padding:0 2px;">✓ Mở lại</button>
+        </span>
+        {% endfor %}
+      {% else %}
+        <span style="color:var(--text-muted);font-size:13px;">Chưa có ứng dụng nào trong danh sách chặn.</span>
+      {% endif %}
+    </div>
+
+    <!-- Nhập thủ công .exe & SHA-256 & Đa tín hiệu (thu gọn trong ngăn Nâng cao) -->
+    <details class="ogk-collapse" style="margin-top:12px;">
+      <summary>Nâng cao: Thêm ứng dụng thủ công (.exe / SHA-256 / Nhà phát hành / Tiến trình cha)</summary>
+      <div class="ogk-collapse-body" style="padding-top:12px;">
+        <form hx-post="/dashboard/partials/instant-block-app/{{ child.id }}"
+              hx-target="#domain-rules-panel"
+              hx-swap="outerHTML"
+              style="display:flex;flex-direction:column;gap:8px;">
+          <input type="hidden" name="render_panel" value="1" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="form-input" name="process_name" type="text" required style="flex:1;min-width:170px;"
+                   placeholder="Tên tệp ứng dụng (vd: discord.exe, javaw.exe)" />
+            <input class="form-input" name="sha256" type="text" maxlength="64" style="flex:1;min-width:180px;"
+                   placeholder="Mã SHA-256 (tùy chọn — tự động lấy nếu ứng dụng đang mở)" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="form-input" name="publisher" type="text" maxlength="200" style="flex:1;min-width:160px;"
+                   placeholder="Nhà phát hành Authenticode (vd: Roblox Corporation)" />
+            <input class="form-input" name="original_filename" type="text" maxlength="160" style="flex:1;min-width:160px;"
+                   placeholder="OriginalFilename PE (vd: RobloxPlayerBeta.exe)" />
+            <input class="form-input" name="parent_process_names" type="text" maxlength="200" style="flex:1;min-width:170px;"
+                   placeholder="Tiến trình cha (vd: MinecraftLauncher.exe)" />
+            <button type="submit" class="btn btn-coral btn-sm">+ Chặn ứng dụng</button>
+          </div>
+        </form>
+      </div>
+    </details>
+  </div>
+</div>
+{% if sync_schedule_inputs %}
+<input type="hidden" id="custom_block_domains_text" name="custom_block_domains_text"
+       hx-swap-oob="true"
+       value="{{ custom_block_domains|join(', ') }}" />
+<input type="hidden" id="custom_allow_domains_text" name="custom_allow_domains_text"
+       hx-swap-oob="true"
+       value="{{ custom_allow_domains|join(', ') }}" />
+{% if policy_version %}
+<span class="badge badge-sky" id="policy-version-label" hx-swap-oob="true" title="Mã đồng bộ thiết bị #{{ policy_version }}">Đã đồng bộ{% if policy_updated_at %} · {{ policy_updated_at|vn_time }}{% endif %}</span>
+{% endif %}
+{% if undo_target_version is defined %}
+<span id="schedule-undo-slot" hx-swap-oob="true">
+  {% if undo_target_version %}
+  <button type="button" class="btn btn-outline btn-sm"
+          title="Hoàn tác thay đổi cấu hình gần nhất"
+          hx-post="/dashboard/partials/undo-policy/{{ child.id }}"
+          hx-vals='{"from_page":"schedule"}'
+          hx-confirm="Hoàn tác cấu hình về: {{ undo_target_desc or 'Bước vừa rồi' }}?"
+          hx-target="#global-toast">
+    ↩ Hoàn tác: {{ undo_target_desc or 'Bước vừa rồi' }}
+  </button>
+  {% endif %}
+</span>
+{% endif %}
+{% endif %}

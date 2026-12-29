@@ -1,0 +1,135 @@
+<div style="display:flex;flex-direction:column;gap:16px;">
+  <!-- Ứng dụng đang chạy trên máy con -->
+  <div>
+    <h3 class="live-section-title" style="color:var(--brand-primary);">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="3"/>
+        <rect x="9" y="9" width="6" height="6" rx="1"/>
+      </svg>
+      <span>Ứng dụng đang chạy</span>
+    </h3>
+    {% if running_apps %}
+      <div class="live-list">
+        {% for app in running_apps %}
+        {% set meta = (installed_app_meta or {}).get(app, {}) %}
+        <div class="live-row">
+          <div class="live-row-main">
+            {% if meta.icon_b64 %}
+            <img class="installed-app-icon-img" src="data:image/png;base64,{{ meta.icon_b64 }}" alt="" width="28" height="28" style="border-radius:8px;" />
+            {% else %}
+            <span class="live-item-icon app" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4"/>
+                <path d="M9 9h6v6H9z"/>
+              </svg>
+            </span>
+            {% endif %}
+            <div class="live-item-stack" title="{{ app }}">
+              <span class="live-item-name">{{ meta.display_name or (app|app_friendly) }}</span>
+              {% if meta.publisher or ((app|app_friendly)|lower != app|lower) %}
+              <span class="live-item-sub">{{ app }}{% if meta.publisher %} · {{ meta.publisher }}{% endif %}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% if app in blocked_apps %}
+            <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span class="badge badge-coral">Đang chặn</span>
+              <button type="button" class="btn btn-outline btn-sm"
+                      hx-post="/dashboard/partials/instant-unblock-app/{{ child.id }}"
+                      hx-vals='{"process_name":"{{ app }}","from_live":"1"}'
+                      hx-target="#live-activity-panel"
+                      hx-swap="innerHTML">
+                Mở chặn
+              </button>
+            </span>
+          {% else %}
+            <button type="button" class="btn btn-subtle-danger"
+                    hx-post="/dashboard/partials/instant-block-app/{{ child.id }}"
+                    hx-vals='{"process_name":"{{ app }}","from_live":"1"}'
+                    hx-target="#live-activity-panel"
+                    hx-swap="innerHTML">
+              Chặn ngay
+            </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="req-empty-line">Chưa nhận danh sách ứng dụng (chờ máy con gửi nhịp tim 15 giây).</p>
+    {% endif %}
+  </div>
+
+  <!-- Trang web (eTLD+1) vừa truy cập -->
+  <div>
+    <h3 class="live-section-title" style="color:var(--kid-sky);">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="2" y1="12" x2="22" y2="12"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      <span title="OGK chỉ ghi nhận tên miền chính (ví dụ: khanacademy.org), không đọc nội dung hay đường dẫn chi tiết">Trang web vừa truy cập</span>
+    </h3>
+    {% if recent_domains %}
+      <div class="live-list">
+        {% for dom in recent_domains %}
+        <div class="live-row">
+          <div class="live-row-main">
+            <span class="live-item-icon web" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M3.6 9h16.8M3.6 15h16.8"/>
+              </svg>
+            </span>
+            <span class="live-item-name" title="{{ dom }}">{{ dom }}</span>
+          </div>
+          {% if dom in permanent_allow %}
+            <span class="badge badge-teal" title="Danh sách an toàn vĩnh viễn (NT6)">Luôn an toàn</span>
+          {% elif dom in blocked_domains %}
+            <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span class="badge badge-coral">Đang chặn</span>
+              <button type="button" class="btn btn-outline btn-sm"
+                      hx-post="/dashboard/partials/instant-unblock-domain/{{ child.id }}"
+                      hx-vals='{"domain":"{{ dom }}","add_to_allow":"1","from_live":"1"}'
+                      hx-target="#live-activity-panel"
+                      hx-swap="innerHTML">
+                Mở chặn
+              </button>
+            </span>
+          {% elif dom in allowed_domains %}
+            <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span class="badge badge-teal">Đang mở riêng</span>
+              <button type="button" class="btn btn-subtle-danger"
+                      hx-post="/dashboard/partials/instant-block-domain/{{ child.id }}"
+                      hx-vals='{"domain":"{{ dom }}","from_live":"1"}'
+                      hx-target="#live-activity-panel"
+                      hx-swap="innerHTML">
+                Chặn lại
+              </button>
+            </span>
+          {% else %}
+            <button type="button" class="btn btn-subtle-danger"
+                    hx-post="/dashboard/partials/instant-block-domain/{{ child.id }}"
+                    hx-vals='{"domain":"{{ dom }}","from_live":"1"}'
+                    hx-target="#live-activity-panel"
+                    hx-swap="innerHTML">
+              Chặn ngay
+            </button>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="req-empty-line">Chưa ghi nhận tên miền mới.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if oob_toast_message %}
+<div id="global-toast" hx-swap-oob="innerHTML">
+  <div class="toast {% if oob_toast_error %}toast-err{% else %}toast-ok{% endif %}">
+    <span>{{ oob_toast_message }}</span>
+    <button type="button" onclick="this.parentElement.remove()" aria-label="Đóng thông báo"
+            style="background:none;border:none;color:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 2px;line-height:1;">✕</button>
+  </div>
+</div>
+{% endif %}

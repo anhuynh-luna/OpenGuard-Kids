@@ -1,0 +1,355 @@
+{% extends "parent/layout.html" %}
+{% block title %}Tổng quan — OGK Gia đình{% endblock %}
+{% block head_extra %}
+<script src="/static/js/ogk-charts.js" defer></script>
+{% endblock %}
+
+{% block content %}
+{% if not active_child %}
+<div class="card card-hero">
+  <h2 class="card-title">Chào mừng đến với OGK! Hãy thêm hồ sơ con đầu tiên</h2>
+  <p class="card-sub">Tạo hồ sơ cho bé kèm mã PIN 4–8 số để bé có thể xem Sổ tay minh bạch của riêng mình.</p>
+  <form id="create-first-child-form" style="max-width:480px;">
+    <div class="form-group">
+      <label class="form-label" for="new-child-name">Tên gọi của con</label>
+      <input class="form-input" id="new-child-name" type="text" required placeholder="Ví dụ: Bé Minh" />
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="new-child-age">Nhóm độ tuổi</label>
+        <select class="form-select" id="new-child-age">
+          <option value="6-11">6–11 tuổi (Tiểu học)</option>
+          <option value="12-15">12–15 tuổi (THCS)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new-child-pin">Mã PIN xem Sổ tay của con</label>
+        <input class="form-input" id="new-child-pin" type="password" inputmode="numeric" minlength="4" maxlength="16" value="2468" required />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Tạo hồ sơ &amp; Bắt đầu</button>
+  </form>
+  <script>
+  document.getElementById("create-first-child-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const res = await fetch("/api/v1/children", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token }}" },
+      body: JSON.stringify({
+        name: document.getElementById("new-child-name").value.trim(),
+        age_group: document.getElementById("new-child-age").value,
+        child_view_pin: document.getElementById("new-child-pin").value
+      })
+    });
+    if (res.ok) window.location.reload();
+  });
+  </script>
+</div>
+{% else %}
+
+<!-- =======================================================================
+     TẦNG 1 — HERO CARD: "Bé đang thế nào?" + 4 nút chính + Dropdown "Khác ▾"
+     ======================================================================= -->
+<section class="card card-hero">
+  {% include "partials/device_status_bar.html" %}
+
+  {% if primary_device %}
+  <div class="hero-controls-row">
+    <!-- 4 Nút điều khiển chính (WebSocket < 5s) -->
+    <div class="quick-actions">
+      <button type="button" class="btn btn-soft"
+              hx-post="/dashboard/partials/quick-action/{{ primary_device.id }}"
+              hx-vals='{"command_type":"ADD_TIME","minutes":"15"}'
+              hx-target="#global-toast">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>+15 phút</span>
+      </button>
+
+      <button type="button" class="btn btn-coral"
+              hx-post="/dashboard/partials/quick-action/{{ primary_device.id }}"
+              hx-vals='{"command_type":"LOCK_NOW"}'
+              hx-target="#global-toast">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span>Khóa ngay</span>
+      </button>
+
+      <button type="button" class="btn btn-primary"
+              hx-post="/dashboard/partials/quick-action/{{ primary_device.id }}"
+              hx-vals='{"command_type":"UNLOCK_NOW"}'
+              hx-target="#global-toast">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+        </svg>
+        <span>Mở khóa</span>
+      </button>
+
+      <button type="button" class="btn btn-sun"
+              title="Tạm mở khóa và không giới hạn lịch/thời gian trong 2 giờ"
+              hx-post="/dashboard/partials/quick-action/{{ primary_device.id }}"
+              hx-vals='{"command_type":"PAUSE_2H"}'
+              hx-target="#global-toast">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        </svg>
+        <span>Tự do 2h</span>
+      </button>
+    </div>
+
+    <!-- Dropdown "Khác ▾" gom 2 thao tác khẩn cấp/nguy hiểm tránh bấm nhầm -->
+    <details class="ogk-more-menu" id="hero-more-menu">
+      <summary class="btn btn-outline" aria-label="Thao tác thiết bị nâng cao">
+        <span>Khác ▾</span>
+      </summary>
+      <div class="ogk-more-panel">
+        <div class="ogk-more-label">Thao tác thiết bị</div>
+        <button type="button" class="ogk-more-item"
+                hx-post="/dashboard/partials/cancel-commands/{{ primary_device.id }}"
+                hx-target="#global-toast"
+                onclick="document.getElementById('hero-more-menu').removeAttribute('open')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Hủy lệnh chờ &amp; Mở lại khẩn cấp</span>
+        </button>
+        <div class="ogk-more-divider"></div>
+        <button type="button" class="ogk-more-item danger"
+                hx-post="/dashboard/partials/revoke-device/{{ primary_device.id }}"
+                hx-confirm="Ngắt kết nối ngay thiết bị {{ primary_device.device_name }}? Máy con sẽ được mở khóa và dừng nhận lệnh."
+                hx-target="#global-toast"
+                onclick="document.getElementById('hero-more-menu').removeAttribute('open')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+            <line x1="12" y1="2" x2="12" y2="12"/>
+          </svg>
+          <span>Ngắt kết nối thiết bị ngay</span>
+        </button>
+      </div>
+    </details>
+  </div>
+  {% else %}
+  <div style="margin-top:4px;">
+    <a href="/dashboard/parent/devices?child_id={{ active_child.id }}" class="btn btn-primary">
+      Tạo mã ghép đôi 8 ký tự cho máy của con
+    </a>
+  </div>
+  {% endif %}
+
+  {% include "partials/granted_permissions_panel.html" %}
+
+  {% if group_progress %}
+  <div style="margin-top:16px;">
+    {% include "partials/group_budget_bars.html" %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- =======================================================================
+     TẦNG 2 — CẦN XỬ LÝ NGAY (2 cột Desktop, xếp dọc Mobile)
+     ======================================================================= -->
+<div class="tier-2-grid">
+  <!-- Cột trái: Đang chạy trên máy con -->
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        <span>Đang chạy trên máy của {{ active_child.name }}</span>
+      </h2>
+      <span class="badge badge-teal">Cập nhật mỗi 10s</span>
+    </div>
+    <div id="live-activity-panel"
+         hx-get="/dashboard/partials/live-activity?child_id={{ active_child.id }}"
+         hx-trigger="load, every 10s"
+         hx-swap="innerHTML">
+      <p class="req-empty-line">Đang tải danh sách ứng dụng và trang web...</p>
+    </div>
+  </section>
+
+  <!-- Cột phải: Hộp thư Yêu cầu của con -->
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Hộp thư Yêu cầu của {{ active_child.name }}</span>
+      </h2>
+      {% if pending_requests_count > 0 %}
+      <span class="badge badge-coral">{{ pending_requests_count }} chờ duyệt</span>
+      {% else %}
+      <span class="badge badge-muted">Đã xử lý hết</span>
+      {% endif %}
+    </div>
+    <div id="requests-inbox"
+         hx-get="/dashboard/partials/requests?child_id={{ active_child.id }}"
+         hx-trigger="load, every 10s"
+         hx-swap="innerHTML">
+      <p class="req-empty-line">Đang tải yêu cầu...</p>
+    </div>
+  </section>
+</div>
+
+<!-- =======================================================================
+     NHIỆM VỤ THƯỞNG THÊM GIỜ (F1 Nice-to-Have + NT3)
+     ======================================================================= -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title" style="margin:0;">Nhiệm vụ thưởng thêm giờ cho {{ active_child.name }}</h2>
+      <p class="card-sub" style="margin:4px 0 0;">Giao bài tập hoặc việc nhà nhỏ — khi con báo xong, Bố/Mẹ xác nhận 1 chạm để tự động thưởng phút.</p>
+    </div>
+  </div>
+  {% with child=active_child, is_child_tasks_view=False %}
+    {% include "partials/child_tasks_card.html" %}
+  {% endwith %}
+</section>
+
+<!-- =======================================================================
+     TẦNG 3 — THỐNG KÊ 7 NGÀY (1 Glass Card duy nhất với 3 Pill Tabs)
+     ======================================================================= -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Thống kê 7 ngày qua</span>
+      </h2>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;">
+        <span class="badge badge-teal">Tổng: {{ (report.total_active_sec // 60) }} phút</span>
+        <span class="badge badge-sun">Chặn web: {{ report.blocked_domain_count }}</span>
+        <span class="badge badge-coral">Chặn app: {{ report.blocked_app_count }}</span>
+      </div>
+    </div>
+
+    <!-- 3 Pill Tabs chuyển đổi mượt mà -->
+    <div class="ogk-segmented" role="tablist" aria-label="Chuyển đổi góc nhìn thống kê">
+      <button type="button" class="ogk-seg-btn active" role="tab" aria-selected="true"
+              id="tab-btn-daily" data-stats-tab="daily" onclick="switchStatsTab('daily')">
+        Tổng quan 7 ngày
+      </button>
+      <button type="button" class="ogk-seg-btn" role="tab" aria-selected="false"
+              id="tab-btn-apps" data-stats-tab="apps" onclick="switchStatsTab('apps')">
+        Ứng dụng
+      </button>
+      <button type="button" class="ogk-seg-btn" role="tab" aria-selected="false"
+              id="tab-btn-domains" data-stats-tab="domains" onclick="switchStatsTab('domains')">
+        Trang web
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab 1: Biểu đồ 7 ngày -->
+  <div id="stats-panel-daily" class="ogk-tab-panel active" role="tabpanel" aria-labelledby="tab-btn-daily">
+    <div class="glass-inset">
+      <div id="daily-usage-chart" data-series='{{ daily_series_json }}' data-color="#0F766E"></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Top Ứng dụng -->
+  <div id="stats-panel-apps" class="ogk-tab-panel" role="tabpanel" aria-labelledby="tab-btn-apps">
+    <div class="glass-inset">
+      {% if report.top_apps %}
+        {% set max_app = report.top_apps[0].duration_sec or 1 %}
+        {% for item in report.top_apps %}
+        <div class="bar-row">
+          <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ item.subject }}">{{ item.subject|app_friendly }}</span>
+          <div class="bar-bg"><div class="bar-val" style="width:{{ ((item.duration_sec / max_app) * 100)|round(1) }}%;"></div></div>
+          <span style="text-align:right;color:var(--text-muted);font-weight:700;">{{ (item.duration_sec // 60) }}p</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--text-muted);margin:0;font-size:14px;">Chưa có dữ liệu ứng dụng trong 7 ngày qua.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 3: Top Tên miền cấp hai (NT2) -->
+  <div id="stats-panel-domains" class="ogk-tab-panel" role="tabpanel" aria-labelledby="tab-btn-domains">
+    <div class="glass-inset">
+      {% if report.top_domains %}
+        {% set max_dom = report.top_domains[0].count or 1 %}
+        {% for item in report.top_domains %}
+        <div class="bar-row">
+          <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.subject }}</span>
+          <div class="bar-bg"><div class="bar-val sky" style="width:{{ ((item.count / max_dom) * 100)|round(1) }}%;"></div></div>
+          <span style="text-align:right;color:var(--text-muted);font-weight:700;">{{ item.count }} lần</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:var(--text-muted);margin:0;font-size:14px;">Chưa có dữ liệu truy cập tên miền trong 7 ngày qua.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Dọn dẹp lịch sử (gọn trong ngăn mở rộng tránh bấm nhầm) -->
+  <details class="ogk-collapse" style="margin-top:14px;">
+    <summary>Tùy chọn dọn dẹp lịch sử</summary>
+    <div class="ogk-collapse-body" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:12px;">
+      <button type="button" class="btn btn-outline btn-sm" style="color:var(--text-muted);"
+              hx-post="/dashboard/partials/clear-parent-history/{{ active_child.id }}"
+              hx-vals='{"from_page":"overview"}'
+              hx-confirm="Xóa lịch sử nhật ký thao tác của phụ huynh và các yêu cầu đã xử lý?"
+              hx-target="#global-toast">
+        Xóa lịch sử phụ huynh
+      </button>
+      <button type="button" class="btn btn-outline btn-sm" style="color:var(--alert-coral);border-color:rgba(251,113,133,0.45);"
+              hx-post="/dashboard/partials/wipe/{{ active_child.id }}"
+              hx-vals='{"refresh_page":"1"}'
+              hx-confirm="Xóa toàn bộ lịch sử hoạt động của {{ active_child.name }} trên máy chủ và thiết bị?"
+              hx-target="#global-toast">
+        Xóa lịch sử hoạt động
+      </button>
+    </div>
+  </details>
+</section>
+
+<script>
+function switchStatsTab(tabKey) {
+  const keys = ["daily", "apps", "domains"];
+  keys.forEach((k) => {
+    const btn = document.getElementById("tab-btn-" + k);
+    const panel = document.getElementById("stats-panel-" + k);
+    const isActive = k === tabKey;
+    if (btn) {
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    }
+    if (panel) {
+      panel.classList.toggle("active", isActive);
+    }
+  });
+  if (tabKey === "daily") {
+    requestAnimationFrame(() => {
+      if (typeof window.ogkRenderDailyChart === "function") {
+        window.ogkRenderDailyChart();
+      }
+    });
+  }
+}
+
+document.addEventListener("click", (ev) => {
+  const menu = document.getElementById("hero-more-menu");
+  if (menu && menu.hasAttribute("open") && !menu.contains(ev.target)) {
+    menu.removeAttribute("open");
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

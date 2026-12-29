@@ -1,0 +1,176 @@
+{% extends "parent/layout.html" %}
+{% block title %}Thiết bị, Nhật ký &amp; Cài đặt — OGK{% endblock %}
+
+{% block content %}
+{% if active_child %}
+<!-- Ghép đôi máy con (2 bước đặt song song gọn gàng) -->
+<div class="grid-2" style="margin-bottom:18px;align-items:stretch;">
+  <section class="card card-tint-teal" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <span class="badge badge-teal" style="margin-bottom:10px;">Bước 1</span>
+      <h1 class="card-title" style="color:var(--brand-primary);">Tải bộ cài cho máy của {{ active_child.name }}</h1>
+      <p style="margin:0 0 14px;font-size:14px;color:#115E59;">
+        Gói <code>ogk-may-con.zip</code> đã điền sẵn địa chỉ máy Phụ huynh (<strong>{{ lan_server_url }}</strong>) và bộ lọc web tự động.
+      </p>
+    </div>
+    <div>
+      <a href="/dashboard/download/ogk-may-con.zip" class="btn btn-primary" style="width:100%;">
+        Tải gói cài đặt máy con (ogk-may-con.zip)
+      </a>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:0;">
+    <span class="badge badge-sky" style="margin-bottom:10px;">Bước 2</span>
+    <h2 class="card-title">Sinh mã ghép đôi 8 ký tự</h2>
+    <form hx-post="/dashboard/partials/enroll-code" hx-target="#pairing-code-result">
+      <input type="hidden" name="child_id" value="{{ active_child.id }}" />
+      <label class="glass-inset" style="display:flex;align-items:flex-start;gap:10px;font-size:13.5px;margin-bottom:12px;padding:12px;cursor:pointer;">
+        <input type="checkbox" name="consent_confirmed" value="1" required style="width:19px;height:19px;margin-top:2px;flex-shrink:0;accent-color:var(--brand-primary);" />
+        <span>
+          Tôi là cha/mẹ hoặc người giám hộ hợp pháp và đồng ý kích hoạt OGK theo
+          <strong>Nghị định 13/2023/NĐ-CP</strong> (chỉ ghi nhận dữ liệu tối thiểu, minh bạch với trẻ).
+        </span>
+      </label>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Sinh mã ghép đôi (hiệu lực 10 phút)</button>
+    </form>
+    <div id="pairing-code-result" style="margin-top:12px;"></div>
+  </section>
+</div>
+
+<!-- Danh sách thiết bị -->
+<section class="card">
+  <h2 class="card-title">Thiết bị đang kết nối</h2>
+  {% if devices %}
+    {% for dev in devices %}
+    <div class="list-row-glass" style="flex-wrap:wrap;">
+      <div>
+        <strong>{{ dev.device_name }}</strong> <span style="color:var(--text-muted);font-size:13.5px;">({{ dev.os_version }})</span>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">
+          Đã đồng bộ #{{ dev.current_policy_version }} · Trạng thái:
+          <strong>{% if dev.is_revoked %}Đã thu hồi{% elif dev.status == 'online' %}Đang kết nối{% elif dev.status == 'locked' %}Đang khóa{% elif dev.status == 'offline' %}Ngoại tuyến{% else %}{{ dev.status }}{% endif %}</strong>
+        </div>
+      </div>
+      {% if not dev.is_revoked %}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="badge badge-teal">Đang bảo vệ</span>
+        <button type="button" class="btn btn-outline btn-sm"
+                hx-post="/dashboard/partials/cancel-commands/{{ dev.id }}"
+                hx-target="#global-toast">
+          Hủy lệnh chờ
+        </button>
+        <button type="button" class="btn btn-coral btn-sm"
+                hx-post="/dashboard/partials/revoke-device/{{ dev.id }}"
+                hx-confirm="Ngắt kết nối ngay thiết bị {{ dev.device_name }}?"
+                hx-target="#global-toast">
+          Ngắt kết nối
+        </button>
+      </div>
+      {% else %}
+      <span class="badge badge-muted">Đã ngắt</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="req-empty-line">Chưa có thiết bị nào được ghép đôi cho {{ active_child.name }}.</p>
+  {% endif %}
+</section>
+
+<!-- Lịch sử thao tác Phụ huynh -->
+<section class="card">
+  {% include "partials/parent_audit_list.html" %}
+</section>
+
+<!-- Bảo mật 2FA & Quyền riêng tư đặt gọn thành 2 cột -->
+<div class="grid-2" style="align-items:stretch;">
+  <!-- Bảo mật 2 yếu tố TOTP 2FA -->
+  <section class="card" style="margin-bottom:0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <h2 class="card-title" style="margin:0;">Bảo vệ đăng nhập 2 bước (2FA)</h2>
+      <span class="badge {% if user.totp_secret_enc %}badge-teal{% else %}badge-muted{% endif %}">
+        {% if user.totp_secret_enc %}Đang bật{% else %}Chưa bật{% endif %}
+      </span>
+    </div>
+    <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 12px;">
+      Thêm lớp bảo vệ bằng mã 6 số từ Google / Microsoft Authenticator khi đăng nhập tài khoản phụ huynh.
+    </p>
+    <div id="totp-msg" style="font-size:13px;font-weight:700;margin-bottom:8px;display:none;"></div>
+    {% if not user.totp_secret_enc %}
+    <button type="button" class="btn btn-soft btn-sm" id="btn-setup-2fa" onclick="ogkSetup2FA()">Bật xác thực 2FA</button>
+    <div id="totp-setup-box" class="glass-inset" style="display:none;margin-top:12px;padding:12px 14px;">
+      <div style="font-size:13px;margin-bottom:6px;">Nhập khóa này vào ứng dụng Authenticator:</div>
+      <code id="totp-secret-text" style="display:block;font-size:15px;font-weight:800;letter-spacing:2px;color:#0F766E;margin-bottom:10px;word-break:break-all;"></code>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="form-input" id="totp-verify-code" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập mã 6 số" style="max-width:190px;" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="ogkEnable2FA()">Xác nhận bật</button>
+      </div>
+    </div>
+    {% else %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <input class="form-input" id="totp-disable-code" type="text" inputmode="numeric" maxlength="6" placeholder="Mã 6 số hiện tại" style="max-width:200px;" />
+      <button type="button" class="btn btn-outline btn-sm" style="color:#E11D48;border-color:rgba(251,113,133,0.45);" onclick="ogkDisable2FA()">Tắt 2FA</button>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Quyền riêng tư & Xóa toàn bộ dữ liệu -->
+  <section class="card card-tint-coral" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <h2 class="card-title" style="color:var(--alert-coral);">Quyền riêng tư &amp; Xóa dữ liệu</h2>
+      <p style="font-size:13.5px;color:#881337;margin-top:0;">
+        Xóa vĩnh viễn toàn bộ lịch sử hoạt động, yêu cầu và bộ đệm trên máy của
+        <strong>{{ active_child.name }}</strong> (theo Nghị định 13/2023). Lịch và hạn mức vẫn được giữ lại.
+      </p>
+    </div>
+    <div>
+      <button type="button" class="btn btn-coral btn-sm"
+              hx-post="/dashboard/partials/wipe/{{ active_child.id }}"
+              hx-confirm="Bạn chắc chắn muốn xóa vĩnh viễn toàn bộ lịch sử hoạt động của {{ active_child.name }} trên cả máy chủ và thiết bị?"
+              hx-target="#global-toast">
+        Xóa toàn bộ dữ liệu của con tôi
+      </button>
+    </div>
+  </section>
+</div>
+
+<script>
+let _ogkPendingSecret = "";
+function _showTotpMsg(msg, isErr) {
+  const el = document.getElementById("totp-msg");
+  el.textContent = msg;
+  el.style.color = isErr ? "#E11D48" : "#0F766E";
+  el.style.display = "block";
+}
+async function ogkSetup2FA() {
+  const res = await fetch("/api/v1/auth/2fa/setup", { method: "POST", headers: { "X-CSRF-Token": "{{ csrf_token }}" } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return _showTotpMsg(data.detail || "Không thể khởi tạo 2FA.", true);
+  _ogkPendingSecret = data.secret;
+  document.getElementById("totp-secret-text").textContent = data.secret;
+  document.getElementById("totp-setup-box").style.display = "block";
+}
+async function ogkEnable2FA() {
+  const code = (document.getElementById("totp-verify-code").value || "").trim();
+  const res = await fetch("/api/v1/auth/2fa/enable", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token }}" },
+    body: JSON.stringify({ secret: _ogkPendingSecret, code })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return _showTotpMsg(data.detail || "Mã 6 số không đúng.", true);
+  window.location.reload();
+}
+async function ogkDisable2FA() {
+  const code = (document.getElementById("totp-disable-code").value || "").trim();
+  const res = await fetch("/api/v1/auth/2fa/disable", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": "{{ csrf_token }}" },
+    body: JSON.stringify({ code })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return _showTotpMsg(data.detail || "Mã 6 số không đúng.", true);
+  window.location.reload();
+}
+</script>
+{% endif %}
+{% endblock %}

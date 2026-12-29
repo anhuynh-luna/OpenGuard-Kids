@@ -1,0 +1,28 @@
+{% extends "parent/layout.html" %}
+{% block title %}Yêu cầu của con — OGK{% endblock %}
+
+{% block content %}
+{% if active_child %}
+<section class="card">
+  <div class="card-header">
+    <h1 class="card-title">Yêu cầu từ {{ active_child.name }}</h1>
+    {% if pending_requests_count > 0 %}
+    <span class="badge badge-coral">{{ pending_requests_count }} chờ duyệt</span>
+    {% else %}
+    <span class="badge badge-teal">Tự làm mới mỗi 10s</span>
+    {% endif %}
+  </div>
+  <div id="requests-inbox"
+       hx-get="/dashboard/partials/requests?child_id={{ active_child.id }}"
+       hx-trigger="load, every 10s"
+       hx-swap="innerHTML">
+    <p class="req-empty-line">Đang tải danh sách yêu cầu...</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title" style="margin-bottom:4px;">Quyền &amp; Thời gian đang cấp thêm</h2>
+  {% include "partials/granted_permissions_panel.html" %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "child/layout.html" %}
+{% block title %}Bố mẹ đã thay đổi luật gì? — Sổ tay OGK{% endblock %}
+
+{% block child_content %}
+<section class="card card-tint-sky">
+  <h1 style="margin:0 0 8px;font-size:25px;font-weight:800;color:#0369A1;">Bố mẹ đã thay đổi luật gì?</h1>
+  <p style="margin:0;color:var(--text-secondary);font-size:17.5px;">
+    Mỗi khi bố mẹ chỉnh giờ dùng máy, tặng thêm thời gian hay mở khóa trang web, OGK đều ghi rõ ở đây
+    để em luôn biết nhé!
+  </p>
+</section>
+
+<section class="card">
+  {% if audit_logs %}
+    {% for log in audit_logs %}
+    <div class="glass-inset" style="margin-bottom:12px;">
+      <div style="font-weight:800;color:var(--text-main);font-size:17px;">{{ log.summary_for_child }}</div>
+      <div style="font-size:14px;color:var(--text-muted);margin-top:5px;">
+        Người thực hiện: <strong>{{ log.actor_name }}</strong> · Lúc {{ log.created_at|vn_datetime }}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p style="color:var(--text-muted);margin:0;">Chưa có thay đổi luật nào được ghi lại.</p>
+  {% endif %}
+</section>
+{% endblock %}

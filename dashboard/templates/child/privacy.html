@@ -1,0 +1,51 @@
+{% extends "child/layout.html" %}
+{% block title %}Ứng dụng này ghi nhận gì về em? — Sổ tay OGK{% endblock %}
+
+{% block child_content %}
+<section class="card card-tint-sky">
+  <h1 style="margin:0 0 8px;font-size:25px;font-weight:800;color:#0369A1;">Ứng dụng OGK ghi nhận gì về em?</h1>
+  <p style="margin:0;color:var(--text-secondary);font-size:17.5px;">
+    OGK giống như một chiếc <strong>đồng hồ cát thông minh</strong> giúp em dùng máy tính cân đối
+    giữa học tập và nghỉ ngơi. OGK luôn hiển thị công khai và không bao giờ theo dõi lén em!
+  </p>
+</section>
+
+<div class="grid-2">
+  <!-- Cột Xanh: OGK có ghi lại -->
+  <section class="card card-tint-teal">
+    <h2 style="margin:0 0 14px;font-size:19.5px;font-weight:800;color:#0F524C;display:flex;align-items:center;gap:9px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+      <span>OGK có ghi lại để giúp em và bố mẹ</span>
+    </h2>
+    <ul style="margin:0;padding-left:20px;color:#115E59;">
+      <li style="margin-bottom:10px;"><strong>Tên ứng dụng em mở</strong> (ví dụ: trình duyệt web, phần mềm học tập).</li>
+      <li style="margin-bottom:10px;"><strong>Tên trang web chính</strong> (ví dụ: <code>olm.vn</code>, <code>khanacademy.org</code>).</li>
+      <li style="margin-bottom:10px;"><strong>Thời gian em dùng máy bao lâu</strong> trong ngày để nhắc em nghỉ mắt.</li>
+      <li><strong>Yêu cầu xin thêm giờ</strong> hoặc báo trang bị chặn nhầm em gửi cho bố mẹ.</li>
+    </ul>
+  </section>
+
+  <!-- Cột San hô gạch chéo: OGK KHÔNG BAO GIỜ xem lén -->
+  <section class="card card-tint-coral">
+    <h2 style="margin:0 0 14px;font-size:19.5px;font-weight:800;color:#BE123C;display:flex;align-items:center;gap:9px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <span>OGK KHÔNG BAO GIỜ xem lén</span>
+    </h2>
+    <ul style="margin:0;padding-left:20px;color:#9F1239;">
+      <li style="margin-bottom:10px;"><strong>Không đọc tin nhắn</strong>, email hay bài làm của em.</li>
+      <li style="margin-bottom:10px;"><strong>Không chụp màn hình</strong> hay quay lại màn hình của em.</li>
+      <li style="margin-bottom:10px;"><strong>Không ghi lại những gì em gõ</strong> trên bàn phím.</li>
+      <li><strong>Không gửi thông tin của em</strong> ra cho bất kỳ công ty bên ngoài nào.</li>
+    </ul>
+  </section>
+</div>
+
+<!-- NT6: Tổng đài 111 luôn mở -->
+<section class="card card-tint-sun">
+  <h2 style="margin:0 0 8px;font-size:19.5px;font-weight:800;color:#92400E;">Em luôn được bảo vệ an toàn (Tổng đài 111)</h2>
+  <p style="margin:0;color:#78350F;">
+    Trang <strong>tongdai111.vn</strong> (Tổng đài Quốc gia Bảo vệ Trẻ em — gọi miễn phí <strong>111</strong>)
+    và các cổng học tập trường học <strong>luôn luôn được mở</strong>, không bao giờ bị chặn kể cả khi hết giờ.
+  </p>
+</section>
+{% endblock %}
